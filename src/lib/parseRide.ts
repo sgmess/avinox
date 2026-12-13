@@ -100,16 +100,20 @@ function message(bytes: Uint8Array): Fields {
       out[field] = v;
       p = q;
     } else if (wire === 1) {
+      if (p + 8 > bytes.length) throw new Error("Wire type 1 out of bounds");
       out[field] = view.getBigUint64(p, true);
       p += 8;
     } else if (wire === 5) {
+      if (p + 4 > bytes.length) throw new Error("Wire type 5 out of bounds");
       out[field] = BigInt(view.getUint32(p, true));
       p += 4;
     } else if (wire === 2) {
       const [n, q] = varint(bytes, p);
       p = q;
-      out[field] = bytes.slice(p, p + Number(n));
-      p += Number(n);
+      const len = Number(n);
+      if (p + len > bytes.length) throw new Error("Wire type 2 out of bounds");
+      out[field] = bytes.slice(p, p + len);
+      p += len;
     } else {
       throw new Error(`Unsupported protobuf wire type ${wire}`);
     }
